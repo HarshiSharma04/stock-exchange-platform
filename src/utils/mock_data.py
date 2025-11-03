@@ -166,3 +166,146 @@ def generate_additional_stocks(count: int = 50):
     
     print(f"✓ Generated {count} additional stocks")
     return additional_stocks
+
+def generate_historical_data(symbol, current_price, days=180):
+    """
+    Generate historical OHLC (Open, High, Low, Close) data for a stock
+    
+    Args:
+        symbol: Stock symbol
+        current_price: Current price to work backwards from
+        days: Number of days of historical data
+    
+    Returns:
+        DataFrame with columns: date, open, high, low, close, volume
+    """
+    
+    # Generate dates (trading days only - exclude weekends)
+    dates = []
+    current_date = datetime.now()
+    
+    while len(dates) < days:
+        if current_date.weekday() < 5:  # Monday = 0, Friday = 4
+            dates.append(current_date)
+        current_date -= timedelta(days=1)
+    
+    dates.reverse()  # Oldest to newest
+    
+    # Initialize data
+    data = []
+    price = current_price
+    
+    # Work backwards from current price with random walk
+    for i in range(len(dates) - 1, -1, -1):
+        # Random daily return (mean: 0.05%, std: 1.5%)
+        daily_return = np.random.normal(0.0005, 0.015)
+        
+        # Calculate prices
+        if i == len(dates) - 1:
+            # Most recent day (today)
+            close = current_price
+        else:
+            # Historical days
+            close = price
+        
+        # Open price (slight variation from previous close)
+        open_price = close * (1 + np.random.normal(0, 0.005))
+        
+        # High and Low (based on volatility)
+        volatility = abs(np.random.normal(0, 0.02))
+        high = max(open_price, close) * (1 + volatility)
+        low = min(open_price, close) * (1 - volatility)
+        
+        # Ensure logical order: low <= open,close <= high
+        high = max(high, open_price, close)
+        low = min(low, open_price, close)
+        
+        # Volume (varies by 20-30% daily)
+        base_volume = random.randint(1000000, 10000000)
+        volume = int(base_volume * (1 + np.random.normal(0, 0.25)))
+        volume = max(100000, volume)  # Minimum volume
+        
+        data.append({
+            'date': dates[i],
+            'open': round(open_price, 2),
+            'high': round(high, 2),
+            'low': round(low, 2),
+            'close': round(close, 2),
+            'volume': volume
+        })
+        
+        # Update price for next iteration (going backwards)
+        price = close / (1 + daily_return)
+    
+    # Reverse to get chronological order
+    data.reverse()
+    
+    df = pd.DataFrame(data)
+    return df
+
+def generate_intraday_data(symbol, current_price, minutes=390):
+    """
+    Generate intraday minute-by-minute data (one trading day)
+    
+    Args:
+        symbol: Stock symbol
+        current_price: Current price
+        minutes: Number of minutes (390 = full trading day 9:30 AM - 4:00 PM)
+    
+    Returns:
+        DataFrame with minute-by-minute OHLC data
+    """
+    
+    # Trading day: 9:30 AM to 4:00 PM (390 minutes)
+    start_time = datetime.now().replace(hour=9, minute=30, second=0, microsecond=0)
+    
+    data = []
+    price = current_price * 0.995  # Start day slightly lower
+    
+    for i in range(minutes):
+        timestamp = start_time + timedelta(minutes=i)
+        
+        # Random minute-by-minute movement (smaller than daily)
+        minute_return = np.random.normal(0, 0.001)
+        
+        # Calculate prices
+        open_price = price
+        close = price * (1 + minute_return)
+        
+        # Intraday volatility
+        volatility = abs(np.random.normal(0, 0.002))
+        high = max(open_price, close) * (1 + volatility)
+        low = min(open_price, close) * (1 - volatility)
+        
+        # Ensure logical order
+        high = max(high, open_price, close)
+        low = min(low, open_price, close)
+        
+        # Lower volume for minute data
+        volume = random.randint(1000, 50000)
+        
+        data.append({
+            'date': timestamp,
+            'open': round(open_price, 2),
+            'high': round(high, 2),
+            'low': round(low, 2),
+            'close': round(close, 2),
+            'volume': volume
+        })
+        
+        price = close
+    
+    # Adjust last close to match current_price
+    if data:
+        adjustment_factor = current_price / data[-1]['close']
+        for d in data:
+            d['open'] *= adjustment_factor
+            d['high'] *= adjustment_factor
+            d['low'] *= adjustment_factor
+            d['close'] *= adjustment_factor
+            d['open'] = round(d['open'], 2)
+            d['high'] = round(d['high'], 2)
+            d['low'] = round(d['low'], 2)
+            d['close'] = round(d['close'], 2)
+    
+    return pd.DataFrame(data)

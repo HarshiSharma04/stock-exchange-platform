@@ -344,10 +344,12 @@ def render_risk_management(db_manager):
         
         with col1:
             max_pos_size = st.number_input(
-                "Max Position Size ($)",
-                value=risk_manager.default_params['max_position_size'],
-                step=1000.0
-            )
+    "Max Position Size ($)",
+    min_value=0.0,
+    max_value=1000000.0,
+    value=float(risk_manager.default_params['max_position_size']),
+    step=1000.0
+)
             
             stop_loss = st.slider(
                 "Default Stop Loss (%)",
@@ -375,10 +377,12 @@ def render_risk_management(db_manager):
             )
             
             max_daily_loss = st.number_input(
-                "Max Daily Loss ($)",
-                value=risk_manager.default_params['max_daily_loss'],
-                step=100.0
-            )
+    "Max Daily Loss ($)",
+    min_value=0.0,
+    max_value=100000.0,
+    value=float(risk_manager.default_params['max_daily_loss']),
+    step=100.0
+)
             
             max_sector = st.slider(
                 "Max Sector Exposure (%)",
@@ -411,10 +415,12 @@ def render_risk_management(db_manager):
             with col1:
                 stock_max_pos = st.number_input(
                     f"Max Position Size for {selected_stock}",
-                    value=risk_manager.default_params['max_position_size'],
+                    min_value=0.0,
+                    max_value=1000000.0,
+                    value=float(risk_manager.default_params['max_position_size']),
                     step=1000.0,
                     key="stock_max_pos"
-                )
+            )
                 
                 stock_stop = st.slider(
                     f"Stop Loss % for {selected_stock}",
